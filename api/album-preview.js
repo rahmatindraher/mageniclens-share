@@ -6,7 +6,7 @@ export default async function handler(req,res) {
   const id = String(req.query.album || '');
   if (!/^[a-zA-Z0-9]{8}$/.test(id)) return res.redirect(302, origin);
   const url = origin + '/?album=' + encodeURIComponent(id);
-  let title = 'Mageniclens Share', image = origin + '/api/brand-cover';
+  let title = 'Mageniclens Share', image = origin + '/mageniclens-cover.jpg';
   try {
     const project = process.env.FIREBASE_PROJECT_ID;
     const key = process.env.FIREBASE_API_KEY;
