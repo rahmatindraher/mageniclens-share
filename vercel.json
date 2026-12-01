@@ -1,4 +1,22 @@
 {
   "buildCommand": "node build.mjs",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "album",
+          "value": "(?<album>[a-zA-Z0-9]{8})"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Discordbot|LinkedInBot|meta-externalagent).*"
+        }
+      ],
+      "destination": "/api/album-preview?album=:album"
+    }
+  ]
 }
