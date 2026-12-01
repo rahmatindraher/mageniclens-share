@@ -6,7 +6,7 @@ export default async function handler(req,res) {
   const id = String(req.query.album || '');
   if (!/^[a-zA-Z0-9]{8}$/.test(id)) return res.redirect(302, origin);
   const url = origin + '/?album=' + encodeURIComponent(id);
-  let title = 'Mageniclens Share', image = '';
+  let title = 'Mageniclens Share', image = origin + '/api/brand-cover';
   try {
     const project = process.env.FIREBASE_PROJECT_ID;
     const key = process.env.FIREBASE_API_KEY;
@@ -32,7 +32,7 @@ export default async function handler(req,res) {
   const tags = '<meta property="og:type" content="website"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="Lihat dan pilih foto galeri Anda di Mageniclens Share."><meta property="og:url" content="'+esc(url)+'"><meta property="og:site_name" content="Mageniclens Share">'+(image?'<meta property="og:image" content="'+esc(image)+'"><meta name="twitter:card" content="summary_large_image">':'');
   try {
     const html = await readFile(join(process.cwd(),'index.html'),'utf8');
-    return res.status(200).send(html.replace(/<title>[^<]*<\/title>/i,()=>'<title>'+esc(title)+'</title>'+tags));
+    return res.status(200).send(html.replace(/<meta\s+property="og:[^"]+"[^>]*>/gi,'').replace(/<title>[^<]*<\/title>/i,()=>'<title>'+esc(title)+'</title>'+tags));
   } catch (_) {
     return res.status(200).send('<!doctype html><html><head><title>'+esc(title)+'</title>'+tags+'</head><body><a href="/index.html?album='+id+'">Buka galeri</a></body></html>');
   }
