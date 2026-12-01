@@ -9,14 +9,14 @@
           "type": "query",
           "key": "album",
           "value": "(?<album>[a-zA-Z0-9]{8})"
-        },
-        {
-          "type": "header",
-          "key": "user-agent",
-          "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Discordbot|LinkedInBot|meta-externalagent).*"
         }
       ],
       "destination": "/api/album-preview?album=:album"
     }
-  ]
+  ],
+  "functions": {
+    "api/album-preview.js": {
+      "includeFiles": "index.html"
+    }
+  }
 }
