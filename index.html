@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <title>mageniclens share — Kurasi Galeri & Seleksi Foto Klien Eksklusif</title>
+  <script>if (!new URLSearchParams(location.search).has('album') && !new URLSearchParams(location.search).has('folder')) document.documentElement.classList.add('mgl-restoring');</script>
   <script src="/firebase-config.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -24,6 +25,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
+    html.mgl-restoring #welcomeLandingSection, html.mgl-restoring #btnLoginNav, html.mgl-restoring #btnOpenAdmin, html.mgl-restoring #landingNavLinks { display: none !important; }
+    #mglSessionLoading { display: none; }
+    html.mgl-restoring #mglSessionLoading { display: grid; place-items: center; min-height: 55vh; }
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
       -webkit-tap-highlight-color: transparent;
@@ -134,6 +138,7 @@
   <main class="flex-grow w-full">
 
     <!-- LANDING PAGE -->
+    <div id="mglSessionLoading" role="status" aria-live="polite"><span>Memuat sesi...</span></div>
     <div id="welcomeLandingSection" class="space-y-24 pb-20">
       <section class="max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
@@ -1692,7 +1697,7 @@
       } else {
         if (window.mglAuthInitialCheckDone) {
           try {
-            await withTimeout(window.mglAuthInitialCheckDone, 6000, 'Memulihkan sesi');
+            await window.mglAuthInitialCheckDone;
           } catch (e) {}
         }
         if (!isAdminLoggedIn) {
@@ -1701,6 +1706,7 @@
         }
       }
 
+      document.documentElement.classList.remove("mgl-restoring");
       initLightboxInteractions();
     }
 
