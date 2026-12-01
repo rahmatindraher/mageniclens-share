@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 const origin = 'https://mageniclens-share.vercel.app';
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export default async function handler(req,res) {
@@ -27,5 +29,11 @@ export default async function handler(req,res) {
   } catch (_) {}
   res.setHeader('Cache-Control','no-store');
   res.setHeader('Content-Type','text/html; charset=utf-8');
-  return res.status(200).send('<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+esc(title)+'</title><meta property="og:type" content="website"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="Lihat dan pilih foto galeri Anda di Mageniclens Share."><meta property="og:url" content="'+esc(url)+'"><meta property="og:site_name" content="Mageniclens Share">'+(image?'<meta property="og:image" content="'+esc(image)+'">':'')+'<script>location.replace('+JSON.stringify(url)+')</script></head><body><a href="'+esc(url)+'">Buka galeri</a></body></html>');
+  const tags = '<meta property="og:type" content="website"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="Lihat dan pilih foto galeri Anda di Mageniclens Share."><meta property="og:url" content="'+esc(url)+'"><meta property="og:site_name" content="Mageniclens Share">'+(image?'<meta property="og:image" content="'+esc(image)+'"><meta name="twitter:card" content="summary_large_image">':'');
+  try {
+    const html = await readFile(join(process.cwd(),'index.html'),'utf8');
+    return res.status(200).send(html.replace(/<title>[^<]*<\/title>/i,()=>'<title>'+esc(title)+'</title>'+tags));
+  } catch (_) {
+    return res.status(200).send('<!doctype html><html><head><title>'+esc(title)+'</title>'+tags+'</head><body><a href="/index.html?album='+id+'">Buka galeri</a></body></html>');
+  }
 }
