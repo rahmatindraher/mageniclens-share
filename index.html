@@ -853,7 +853,23 @@
 
       <div id="mediaFilters" class="hidden flex-wrap gap-2 mb-4"><button class="px-4 py-2 rounded-full border text-sm" onclick="setMediaFilter('all')">Semua</button><button class="px-4 py-2 rounded-full border text-sm" onclick="setMediaFilter('photo')">Foto</button><button class="px-4 py-2 rounded-full border text-sm" onclick="setMediaFilter('video')">Video (<span id="videoCount">0</span>)</button></div>
       <div id="videoGrid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6"></div>
-      <dialog id="videoDialog" class="w-[95vw] max-w-5xl rounded-xl bg-zinc-950 text-white p-3 backdrop:bg-black/80" onclose="document.getElementById('driveVideoFrame').src='about:blank'"><div class="flex justify-between items-center gap-3 mb-2"><span id="videoTitle" class="truncate"></span><button onclick="document.getElementById('videoDialog').close()" class="px-3 py-2">Tutup ✕</button></div><iframe id="driveVideoFrame" title="Pemutar video Google Drive" class="w-full aspect-video border-0" allow="autoplay; fullscreen" allowfullscreen></iframe><p class="text-xs text-zinc-400 mt-2">Kualitas video mengikuti pilihan yang tersedia di Google Drive.</p></dialog>
+      <style>
+#videoDialog{position:fixed;inset:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:0;padding:0;background:#080808;color:white;overflow:hidden;box-sizing:border-box}
+#videoDialog[open]{display:flex;flex-direction:column}
+#videoDialog::backdrop{background:#080808}
+#videoDialog .video-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding: max(12px,env(safe-area-inset-top)) 16px 12px;background:#111;border-bottom:1px solid #292929;flex-shrink:0}
+#videoDialog .video-stage{flex:1;min-height:0;display:flex;align-items:stretch;justify-content:center;background:#000}
+#driveVideoFrame{display:block;width:100%;height:100%;border:0;min-height:0;flex:1}
+#videoDialog .video-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 16px max(12px,env(safe-area-inset-bottom));background:#111;color:#ccc;font-size:12px;flex-shrink:0}
+#videoDialog .video-action{background:#262626;border:1px solid #444;border-radius:8px;padding:9px 12px;color:#fff;font-size:13px;white-space:nowrap;cursor:pointer}
+#videoDialog .video-action:hover{border-color:#D4AF37;color:#D4AF37}
+@media(max-width:640px) and (orientation:portrait){#videoDialog .video-stage{align-items:center}#driveVideoFrame{flex:none;height:auto;aspect-ratio:16/11;min-height:min(320px,55dvh);max-height:100%}}
+</style>
+<dialog id="videoDialog" aria-labelledby="videoTitle" onclose="document.getElementById('driveVideoFrame').src='about:blank'">
+<div class="video-header"><div class="min-w-0"><div class="text-xs text-[#D4AF37] font-bold tracking-wider">MAGENICLENS VIDEO</div><div id="videoTitle" class="truncate text-sm sm:text-base font-semibold"></div></div><button type="button" aria-label="Tutup video" onclick="document.getElementById('videoDialog').close()" class="video-action">✕ Tutup</button></div>
+<div class="video-stage"><iframe id="driveVideoFrame" title="Pemutar video Google Drive" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe></div>
+<div class="video-footer"><div><strong class="text-white">Kualitas video</strong><br>Pilih ⚙ pada player jika tersedia. Putar HP untuk layar lebih luas.</div><div class="flex gap-2 flex-wrap"><button type="button" class="video-action" onclick="var f=document.getElementById('driveVideoFrame'); if(f.requestFullscreen){f.requestFullscreen().catch(function(){});}else if(f.webkitRequestFullscreen){f.webkitRequestFullscreen();}">⛶ Layar penuh</button><a id="videoQualityLink" class="video-action" target="_blank" rel="noopener noreferrer">⚙ Buka player Drive</a></div></div>
+</dialog>
       <div id="photoGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 pb-28"></div>
     </section>
 
@@ -3216,7 +3232,7 @@
         var play=document.createElement('button'); play.type='button'; play.className='relative block w-full aspect-video bg-zinc-800 overflow-hidden';
         var img=document.createElement('img'); img.src=v.thumb; img.alt=''; img.loading='lazy'; img.className='w-full h-full object-cover'; img.onerror=function(){img.style.visibility='hidden';};
         var icon=document.createElement('span'); icon.className='absolute inset-0 flex items-center justify-center text-4xl bg-black/25'; icon.textContent='▶';
-        play.append(img,icon); play.onclick=function(){document.getElementById('videoTitle').textContent=v.name;document.getElementById('driveVideoFrame').src='https://drive.google.com/file/d/'+v.id+'/preview';document.getElementById('videoDialog').showModal();};
+        play.append(img,icon); play.onclick=function(){document.getElementById('videoTitle').textContent=v.name;document.getElementById('driveVideoFrame').src='https://drive.google.com/file/d/'+v.id+'/preview';document.getElementById('videoQualityLink').href='https://drive.google.com/file/d/'+v.id+'/view';document.getElementById('videoDialog').showModal();};
         var label=document.createElement('div'); label.className='p-3 text-sm break-all'; label.textContent=v.name; card.append(play,label);
         if(currentAllowDownload){var a=document.createElement('a');a.href='https://drive.google.com/uc?export=download&id='+v.id;a.target='_blank';a.rel='noopener noreferrer';a.className='block px-3 pb-3 text-sm text-[#D4AF37]';a.textContent='Unduh video';card.append(a);}
         grid.append(card);
