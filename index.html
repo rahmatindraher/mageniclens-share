@@ -857,18 +857,18 @@
 #videoDialog{position:fixed;inset:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:0;padding:0;background:#080808;color:white;overflow:hidden;box-sizing:border-box}
 #videoDialog[open]{display:flex;flex-direction:column}
 #videoDialog::backdrop{background:#080808}
-#videoDialog .video-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding: max(12px,env(safe-area-inset-top)) 16px 12px;background:#111;border-bottom:1px solid #292929;flex-shrink:0}
-#videoDialog .video-stage{flex:1;min-height:0;display:flex;align-items:stretch;justify-content:center;background:#000}
-#driveVideoFrame{display:block;width:100%;height:100%;border:0;min-height:0;flex:1}
-#videoDialog .video-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 16px max(12px,env(safe-area-inset-bottom));background:#111;color:#ccc;font-size:12px;flex-shrink:0}
-#videoDialog .video-action{background:#262626;border:1px solid #444;border-radius:8px;padding:9px 12px;color:#fff;font-size:13px;white-space:nowrap;cursor:pointer}
+#videoDialog .video-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#111;border-bottom:1px solid #252525;flex-shrink:0}
+#videoDialog .video-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#080808;overflow:hidden;padding:0}
+#videoViewport{position:relative;overflow:hidden;background:#000;flex-shrink:0}
+#driveVideoFrame{position:absolute;top:0;left:0;display:block;border:0;transform-origin:top left}
+#videoDialog .video-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px max(10px,env(safe-area-inset-bottom));background:#111;color:#aaa;font-size:11px;flex-shrink:0}
+#videoDialog .video-action{background:#202020;border:1px solid #333;border-radius:8px;padding:8px 11px;color:#fff;font-size:12px;white-space:nowrap;cursor:pointer}
 #videoDialog .video-action:hover{border-color:#D4AF37;color:#D4AF37}
-@media(max-width:640px) and (orientation:portrait){#videoDialog .video-stage{align-items:center}#driveVideoFrame{flex:none;height:auto;aspect-ratio:16/11;min-height:min(320px,55dvh);max-height:100%}}
 </style>
 <dialog id="videoDialog" aria-labelledby="videoTitle" onclose="document.getElementById('driveVideoFrame').src='about:blank'">
-<div class="video-header"><div class="min-w-0"><div class="text-xs text-[#D4AF37] font-bold tracking-wider">MAGENICLENS VIDEO</div><div id="videoTitle" class="truncate text-sm sm:text-base font-semibold"></div></div><button type="button" aria-label="Tutup video" onclick="document.getElementById('videoDialog').close()" class="video-action">✕ Tutup</button></div>
-<div class="video-stage"><iframe id="driveVideoFrame" title="Pemutar video Google Drive" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe></div>
-<div class="video-footer"><div><strong class="text-white">Kualitas video</strong><br>Pilih ⚙ pada player jika tersedia. Putar HP untuk layar lebih luas.</div><div class="flex gap-2 flex-wrap"><button type="button" class="video-action" onclick="var f=document.getElementById('driveVideoFrame'); if(f.requestFullscreen){f.requestFullscreen().catch(function(){});}else if(f.webkitRequestFullscreen){f.webkitRequestFullscreen();}">⛶ Layar penuh</button><a id="videoQualityLink" class="video-action" target="_blank" rel="noopener noreferrer">⚙ Buka player Drive</a></div></div>
+<div class="video-header"><div class="min-w-0"><div class="text-[10px] text-[#D4AF37] font-bold tracking-wider">MAGENICLENS VIDEO</div><div id="videoTitle" class="truncate text-sm font-semibold"></div></div><button type="button" aria-label="Tutup video" onclick="document.getElementById('videoDialog').close()" class="video-action">✕</button></div>
+<div class="video-stage"><div id="videoViewport"><iframe id="driveVideoFrame" title="Pemutar video Google Drive" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe></div></div>
+<div class="video-footer"><span>Resolusi: gunakan ⚙ pada video</span><a id="videoQualityLink" class="video-action" target="_blank" rel="noopener noreferrer">Buka di Drive ↗</a></div>
 </dialog>
       <div id="photoGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 pb-28"></div>
     </section>
@@ -3213,6 +3213,15 @@
       renderGalleryData(res);
     }
 
+    function fitDriveVideo(){
+      var stage=document.querySelector('#videoDialog .video-stage'),viewport=document.getElementById('videoViewport'),frame=document.getElementById('driveVideoFrame');
+      if(!document.getElementById('videoDialog').open || !stage.clientWidth || !stage.clientHeight)return;
+      var w=Math.min(stage.clientWidth,stage.clientHeight*16/9,1280),h=w*9/16;
+      var virtualWidth=Math.max(640,w),scale=w/virtualWidth;
+      viewport.style.width=w+'px';viewport.style.height=h+'px';
+      frame.style.width=virtualWidth+'px';frame.style.height=(virtualWidth*9/16)+'px';frame.style.transform='scale('+scale+')';
+    }
+    window.addEventListener('resize',fitDriveVideo);
     var galleryVideos = [];
     function setMediaFilter(mode) {
       document.getElementById('photoGrid').classList.toggle('hidden', mode === 'video');
@@ -3232,7 +3241,7 @@
         var play=document.createElement('button'); play.type='button'; play.className='relative block w-full aspect-video bg-zinc-800 overflow-hidden';
         var img=document.createElement('img'); img.src=v.thumb; img.alt=''; img.loading='lazy'; img.className='w-full h-full object-cover'; img.onerror=function(){img.style.visibility='hidden';};
         var icon=document.createElement('span'); icon.className='absolute inset-0 flex items-center justify-center text-4xl bg-black/25'; icon.textContent='▶';
-        play.append(img,icon); play.onclick=function(){document.getElementById('videoTitle').textContent=v.name;document.getElementById('driveVideoFrame').src='https://drive.google.com/file/d/'+v.id+'/preview';document.getElementById('videoQualityLink').href='https://drive.google.com/file/d/'+v.id+'/view';document.getElementById('videoDialog').showModal();};
+        play.append(img,icon); play.onclick=function(){document.getElementById('videoTitle').textContent=v.name;document.getElementById('driveVideoFrame').src='https://drive.google.com/file/d/'+v.id+'/preview';document.getElementById('videoQualityLink').href='https://drive.google.com/file/d/'+v.id+'/view';document.getElementById('videoDialog').showModal();requestAnimationFrame(fitDriveVideo);};
         var label=document.createElement('div'); label.className='p-3 text-sm break-all'; label.textContent=v.name; card.append(play,label);
         if(currentAllowDownload){var a=document.createElement('a');a.href='https://drive.google.com/uc?export=download&id='+v.id;a.target='_blank';a.rel='noopener noreferrer';a.className='block px-3 pb-3 text-sm text-[#D4AF37]';a.textContent='Unduh video';card.append(a);}
         grid.append(card);
