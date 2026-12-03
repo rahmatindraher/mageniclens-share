@@ -851,6 +851,9 @@
         </div>
       </div>
 
+      <div id="mediaFilters" class="hidden flex-wrap gap-2 mb-4"><button class="px-4 py-2 rounded-full border text-sm" onclick="setMediaFilter('all')">Semua</button><button class="px-4 py-2 rounded-full border text-sm" onclick="setMediaFilter('photo')">Foto</button><button class="px-4 py-2 rounded-full border text-sm" onclick="setMediaFilter('video')">Video (<span id="videoCount">0</span>)</button></div>
+      <div id="videoGrid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6"></div>
+      <dialog id="videoDialog" class="w-[95vw] max-w-5xl rounded-xl bg-zinc-950 text-white p-3 backdrop:bg-black/80" onclose="document.getElementById('driveVideoFrame').src='about:blank'"><div class="flex justify-between items-center gap-3 mb-2"><span id="videoTitle" class="truncate"></span><button onclick="document.getElementById('videoDialog').close()" class="px-3 py-2">Tutup ✕</button></div><iframe id="driveVideoFrame" title="Pemutar video Google Drive" class="w-full aspect-video border-0" allow="autoplay; fullscreen" allowfullscreen></iframe><p class="text-xs text-zinc-400 mt-2">Kualitas video mengikuti pilihan yang tersedia di Google Drive.</p></dialog>
       <div id="photoGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 pb-28"></div>
     </section>
 
@@ -3194,7 +3197,34 @@
       renderGalleryData(res);
     }
 
+    var galleryVideos = [];
+    function setMediaFilter(mode) {
+      document.getElementById('photoGrid').classList.toggle('hidden', mode === 'video');
+      document.getElementById('videoGrid').classList.toggle('hidden', mode === 'photo' || !galleryVideos.length);
+      document.querySelectorAll('#mediaFilters button').forEach(function(b,i){ b.classList.toggle('bg-[#D4AF37]', ['all','photo','video'][i]===mode); b.classList.toggle('text-black', ['all','photo','video'][i]===mode); });
+    }
+    function renderGalleryVideos(data) {
+      galleryVideos = currentEnableWatermark ? [] : (data.videos || []);
+      var grid = document.getElementById('videoGrid');
+      grid.replaceChildren();
+      document.getElementById('videoCount').textContent = galleryVideos.length;
+      document.getElementById('mediaFilters').classList.toggle('hidden', !galleryVideos.length);
+      document.getElementById('mediaFilters').classList.toggle('flex', !!galleryVideos.length);
+      galleryVideos.forEach(function(v) {
+        if (!/^[A-Za-z0-9_-]+$/.test(v.id)) return;
+        var card=document.createElement('div'); card.className='rounded-2xl overflow-hidden border border-zinc-700 bg-zinc-900 text-white';
+        var play=document.createElement('button'); play.type='button'; play.className='relative block w-full aspect-video bg-zinc-800 overflow-hidden';
+        var img=document.createElement('img'); img.src=v.thumb; img.alt=''; img.loading='lazy'; img.className='w-full h-full object-cover'; img.onerror=function(){img.style.visibility='hidden';};
+        var icon=document.createElement('span'); icon.className='absolute inset-0 flex items-center justify-center text-4xl bg-black/25'; icon.textContent='▶';
+        play.append(img,icon); play.onclick=function(){document.getElementById('videoTitle').textContent=v.name;document.getElementById('driveVideoFrame').src='https://drive.google.com/file/d/'+v.id+'/preview';document.getElementById('videoDialog').showModal();};
+        var label=document.createElement('div'); label.className='p-3 text-sm break-all'; label.textContent=v.name; card.append(play,label);
+        if(currentAllowDownload){var a=document.createElement('a');a.href='https://drive.google.com/uc?export=download&id='+v.id;a.target='_blank';a.rel='noopener noreferrer';a.className='block px-3 pb-3 text-sm text-[#D4AF37]';a.textContent='Unduh video';card.append(a);}
+        grid.append(card);
+      });
+      setMediaFilter('all');
+    }
     function renderGalleryData(data) {
+      renderGalleryVideos(data);
       allPhotos = data.photos || [];
       currentFolderName = data.folderName || 'Galeri Foto';
       currentFolderId = data.folderId || '';
