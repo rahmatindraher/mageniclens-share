@@ -1690,7 +1690,17 @@
       }
     }
 
+    var mglViewGeneration=0;
+    function resetStudioRoute(){
+      mglViewGeneration++;
+      var url=new URL(window.location.href);
+      url.searchParams.delete('album');url.searchParams.delete('folder');
+      if(url.href!==window.location.href)history.replaceState(history.state,'',url.pathname+url.search+url.hash);
+      ['gallerySection','clientPasswordGate','loadingState','errorState','btnBackToStudio'].forEach(function(id){document.getElementById(id).classList.add('hidden');});
+      document.getElementById('floatingBar').classList.add('translate-y-28');
+    }
     function goHomeView() {
+      if(isAdminLoggedIn)resetStudioRoute();
       document.getElementById('gallerySection').classList.add('hidden');
       document.getElementById('clientPasswordGate').classList.add('hidden');
       document.getElementById('floatingBar').classList.add('translate-y-28');
@@ -1716,6 +1726,8 @@
     }
 
     function backToStudioDashboard() {
+      if(!isAdminLoggedIn){openAdminGate('login');return;}
+      resetStudioRoute();
       document.getElementById('gallerySection').classList.add('hidden');
       document.getElementById('clientPasswordGate').classList.add('hidden');
       document.getElementById('floatingBar').classList.add('translate-y-28');
@@ -1753,6 +1765,7 @@
       }
 
       loadPublicPricingPlans();
+      if(window.mglAuthInitialCheckDone){try{await window.mglAuthInitialCheckDone;}catch(e){}}
 
       var urlParams = new URLSearchParams(window.location.search);
       var albumParam = (urlParams.get('album') || '').trim();
@@ -1959,6 +1972,7 @@
     // ==========================================
     function openAdminGate(defaultTab) {
       if (isAdminLoggedIn) {
+        resetStudioRoute();
         document.getElementById('welcomeLandingSection').classList.add('hidden');
         setLandingNavVisible(false);
         document.getElementById('gallerySection').classList.add('hidden');
@@ -2286,12 +2300,15 @@
       }
 
       if (openPanel) {
+        resetStudioRoute();
         document.getElementById('adminDashboard').classList.remove('hidden');
         document.getElementById('mainAppFooter').classList.add('hidden');
         loadVendorHistory();
         if (currentAdminRole === 'SUPERADMIN') {
           loadSuperAdminData();
         }
+      } else {
+        document.getElementById('btnBackToStudio').classList.remove('hidden');
       }
     }
 
@@ -3170,12 +3187,14 @@
     // KLIEN VIEW: AKSES LINK RINGKAS & PASSWORD (FIRESTORE)
     // ==========================================
     async function initClientAlbum(albumId) {
+      var viewGeneration=++mglViewGeneration;
       currentAlbumId = albumId;
       document.getElementById('loadingState').classList.remove('hidden');
       document.getElementById('loadingText').textContent = 'Memeriksa akses galeri...';
 
       try {
         var res = await window.mglFirebase.getAlbumConfig(albumId);
+        if(viewGeneration!==mglViewGeneration)return;
         document.getElementById('loadingState').classList.add('hidden');
 
         if (!res.success) {
@@ -3248,11 +3267,13 @@
     }
 
     async function loadGalleryFromDrive(folderInput, customTitle) {
+      var viewGeneration=mglViewGeneration;
       document.getElementById('errorState').classList.add('hidden');
       document.getElementById('loadingState').classList.remove('hidden');
       document.getElementById('loadingText').textContent = 'Menyiapkan pratinjau galeri...';
 
       var res = await fetchDriveFolderPhotos(folderInput);
+      if(viewGeneration!==mglViewGeneration)return;
       document.getElementById('loadingState').classList.add('hidden');
       if (!res || !res.success) {
         document.getElementById('errorState').classList.remove('hidden');
