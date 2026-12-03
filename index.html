@@ -879,7 +879,7 @@
 <video id="mglVideo" playsinline preload="metadata" onclick="toggleMglVideo()" ontimeupdate="syncMglVideo()" ondurationchange="syncMglVideo()" onplay="syncMglVideo()" onpause="syncMglVideo()" onloadedmetadata="syncMglVideo()" onerror="if(this.getAttribute('src'))document.getElementById('videoStatus').textContent='Video tidak dapat diputar di browser ini. Coba buka di Drive.'"></video>
 <div class="video-controls"><input id="videoSeek" aria-label="Posisi video" type="range" min="0" max="1000" value="0" oninput="seekMglVideo(this.value)">
 <div class="video-row"><button class="video-action" id="mglPlay" aria-label="Putar atau jeda" onclick="toggleMglVideo()">▶</button><button class="video-action" aria-label="Mundur 10 detik" onclick="skipMglVideo(-10)">↶10</button><button class="video-action" aria-label="Maju 10 detik" onclick="skipMglVideo(10)">10↷</button><span id="mglTime" style="font-size:11px;font-variant-numeric:tabular-nums">0:00 / 0:00</span><span style="flex:1"></span><button class="video-action" id="mglMute" aria-label="Bisukan suara" onclick="var v=document.getElementById('mglVideo');v.muted=!v.muted;syncMglVideo()">🔊</button><input aria-label="Volume" type="range" min="0" max="1" step="0.05" value="1" style="width:48px" oninput="var v=document.getElementById('mglVideo');v.volume=Number(this.value);v.muted=false;syncMglVideo()"><select aria-label="Kecepatan video" onchange="document.getElementById('mglVideo').playbackRate=Number(this.value)"><option value=".5">0.5x</option><option value="1" selected>1x</option><option value="1.5">1.5x</option><option value="2">2x</option></select><button class="video-action" aria-label="Layar penuh" onclick="fullscreenMglVideo()">⛶</button></div></div>
-<div id="videoStatus" role="status"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;font-size:11px;color:#aaa"><span id="mglQuality">Kualitas: Asli</span><a id="videoQualityLink" target="_blank" rel="noopener noreferrer" style="color:#D4AF37">Buka di Drive ↗</a></div>
+<div id="videoStatus" role="status"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;font-size:11px;color:#aaa"><label class="flex items-center gap-2"><span id="mglQuality">Kualitas</span><select id="mglQualitySelect" aria-label="Kualitas video" onchange="chooseMglQuality(this.value)"></select></label><a id="videoQualityLink" target="_blank" rel="noopener noreferrer" style="color:#D4AF37">Buka di Drive ↗</a></div>
 </div></div></dialog>
       <div id="photoGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 pb-28"></div>
     </section>
@@ -3225,13 +3225,48 @@
     }
 
     function fmtMglTime(t){if(!Number.isFinite(t))return '0:00';var n=Math.floor(t);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
-    function syncMglVideo(){var v=document.getElementById('mglVideo');document.getElementById('mglPlay').textContent=v.paused?'▶':'Ⅱ';document.getElementById('mglTime').textContent=fmtMglTime(v.currentTime)+' / '+fmtMglTime(v.duration);document.getElementById('videoSeek').value=Number.isFinite(v.duration)&&v.duration>0?Math.round(v.currentTime/v.duration*1000):0;document.getElementById('mglMute').textContent=v.muted||v.volume===0?'🔇':'🔊';document.getElementById('mglQuality').textContent='Kualitas: Asli'+(v.videoHeight?' · '+v.videoHeight+'p':'');}
+    function syncMglVideo(){var v=document.getElementById('mglVideo');document.getElementById('mglPlay').textContent=v.paused?'▶':'Ⅱ';document.getElementById('mglTime').textContent=fmtMglTime(v.currentTime)+' / '+fmtMglTime(v.duration);document.getElementById('videoSeek').value=Number.isFinite(v.duration)&&v.duration>0?Math.round(v.currentTime/v.duration*1000):0;document.getElementById('mglMute').textContent=v.muted||v.volume===0?'🔇':'🔊';document.getElementById('mglQuality').textContent='Kualitas'+(v.videoHeight?' · '+v.videoHeight+'p':'');}
     function toggleMglVideo(){var v=document.getElementById('mglVideo');if(v.paused)v.play().catch(function(){document.getElementById('videoStatus').textContent='Ketuk putar kembali atau buka di Drive.';});else v.pause();}
     function seekMglVideo(n){var v=document.getElementById('mglVideo');if(Number.isFinite(v.duration))v.currentTime=Number(n)/1000*v.duration;}
     function skipMglVideo(n){var v=document.getElementById('mglVideo');if(Number.isFinite(v.duration))v.currentTime=Math.max(0,Math.min(v.duration,v.currentTime+n));}
     function fullscreenMglVideo(){var p=document.getElementById('videoViewport'),v=document.getElementById('mglVideo');if(document.fullscreenElement){document.exitFullscreen();}else if(p.requestFullscreen){p.requestFullscreen().catch(function(){if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();});}else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();}
-    function closeMglVideo(){var v=document.getElementById('mglVideo');v.pause();v.removeAttribute('src');v.load();if(document.fullscreenElement)document.exitFullscreen().catch(function(){});}
-    function openMglVideo(item){var v=document.getElementById('mglVideo');document.getElementById('videoTitle').textContent=item.name;document.getElementById('videoStatus').textContent='';document.getElementById('videoQualityLink').href='https://drive.google.com/file/d/'+item.id+'/view';v.poster=item.thumb;v.src='/api/video?id='+encodeURIComponent(item.id);document.getElementById('videoDialog').showModal();syncMglVideo();v.play().catch(function(){});}
+    function closeMglVideo(){clearTimeout(mglWait);mglGeneration++;mglItem=null;mglSource=null;var v=document.getElementById('mglVideo');v.pause();v.removeAttribute('src');v.load();if(document.fullscreenElement)document.exitFullscreen().catch(function(){});}
+    var mglItem=null,mglMode='auto',mglSource=null,mglWait=0,mglGeneration=0;
+    function groupMglVideos(files){
+      var groups=new Map(),out=[];
+      files.forEach(function(f){
+        var m=f.name.match(/^(.*?)(?:[._ -]+(360|480|720|1080|1440|2160)p)\.[^.]+$/i);
+        var key=(m?m[1]:f.name.replace(/\.[^.]+$/,'')).toLowerCase();
+        if(!groups.has(key))groups.set(key,{originals:[],variants:{}});
+        var g=groups.get(key);
+        if(m)g.variants[m[2]]=f;else g.originals.push(f);
+      });
+      groups.forEach(function(g){
+        if(g.originals.length===1){out.push(Object.assign({},g.originals[0],{variants:g.variants}));}
+        else if(!g.originals.length){var keys=Object.keys(g.variants).sort(function(a,b){return +b-+a;});if(keys.length)out.push(Object.assign({},g.variants[keys[0]],{variants:g.variants}));}
+        else {g.originals.forEach(function(f){out.push(Object.assign({},f,{variants:{}}));});Object.values(g.variants).forEach(function(f){out.push(Object.assign({},f,{variants:{}}));});}
+      });return out;
+    }
+    function qualityKeys(){return mglItem?Object.keys(mglItem.variants||{}).sort(function(a,b){return +a-+b;}):[];}
+    function autoMglQuality(){var keys=qualityKeys();if(!keys.length)return 'original';var c=navigator.connection;var target=c&&(c.saveData||['slow-2g','2g','3g'].includes(c.effectiveType))?360:720;return keys.filter(function(k){return +k<=target;}).pop()||keys[0];}
+    function loadMglQuality(key,initial){
+      if(!mglItem)return;var v=document.getElementById('mglVideo'),file=key==='original'?mglItem:mglItem.variants[key];if(!file)return;
+      if(!initial&&mglSource===key)return;
+      var time=initial?0:v.currentTime,play=initial||!v.paused,rate=v.playbackRate,gen=++mglGeneration;
+      clearTimeout(mglWait);mglSource=key;document.getElementById('videoStatus').textContent='Memuat '+(key==='original'?'video asli':key+'p')+'…';
+      v.pause();v.src='/api/video?id='+encodeURIComponent(file.id);v.load();
+      v.addEventListener('loadedmetadata',function(){if(gen!==mglGeneration)return;if(Number.isFinite(v.duration)&&time>0)v.currentTime=Math.min(time,v.duration);v.playbackRate=rate;document.getElementById('videoStatus').textContent='';if(play)v.play().catch(function(){});},{once:true});
+      if(play)v.play().catch(function(){});
+    }
+    function chooseMglQuality(mode){mglMode=mode;loadMglQuality(mode==='auto'?autoMglQuality():mode,false);}
+    function openMglVideo(item){
+      var v=document.getElementById('mglVideo'),sel=document.getElementById('mglQualitySelect');mglItem=item;mglMode='auto';mglSource=null;
+      document.getElementById('videoTitle').textContent=item.name;document.getElementById('videoStatus').textContent='';document.getElementById('videoQualityLink').href='https://drive.google.com/file/d/'+item.id+'/view';
+      sel.replaceChildren(new Option('Auto','auto'));qualityKeys().forEach(function(k){sel.add(new Option(k+'p',k));});sel.add(new Option('Asli','original'));sel.value='auto';
+      v.poster=item.thumb;document.getElementById('videoDialog').showModal();loadMglQuality(autoMglQuality(),true);
+      v.onwaiting=function(){clearTimeout(mglWait);if(mglMode!=='auto'||v.paused)return;mglWait=setTimeout(function(){if(!mglItem||mglMode!=='auto'||v.paused||!document.getElementById('videoDialog').open)return;var keys=qualityKeys();var lower=mglSource==='original'?keys.pop():keys.filter(function(k){return +k<+mglSource;}).pop();if(lower)loadMglQuality(lower,false);},3500);};
+      v.onplaying=function(){clearTimeout(mglWait);};v.onseeked=function(){if(v.readyState>=3)clearTimeout(mglWait);};
+    }
     var galleryVideos = [];
     function setMediaFilter(mode) {
       document.getElementById('photoGrid').classList.toggle('hidden', mode === 'video');
@@ -3239,7 +3274,7 @@
       document.querySelectorAll('#mediaFilters button').forEach(function(b,i){ b.classList.toggle('bg-[#D4AF37]', ['all','photo','video'][i]===mode); b.classList.toggle('text-black', ['all','photo','video'][i]===mode); });
     }
     function renderGalleryVideos(data) {
-      galleryVideos = currentEnableWatermark ? [] : (data.videos || []);
+      galleryVideos = currentEnableWatermark ? [] : groupMglVideos(data.videos || []);
       var grid = document.getElementById('videoGrid');
       grid.replaceChildren();
       document.getElementById('videoCount').textContent = galleryVideos.length;
