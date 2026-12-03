@@ -865,6 +865,11 @@
 #drivePreviewPanel[hidden],#videoViewport[hidden]{display:none!important}
 #drivePreviewPanel .drive-help{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;font-size:12px;color:#aaa}
 @media(max-height:450px){#drivePreviewFrame{height:calc(100dvh - 150px);min-height:130px}#mglModeBar{padding:4px 12px}#mglModeBar button{padding:5px}}
+#videoDialog[data-playback="eco"] .video-stage{align-items:flex-start;padding:0;flex:1;min-height:0}
+#videoDialog[data-playback="eco"] #drivePreviewPanel{align-self:stretch;display:flex;flex-direction:column;max-width:1100px;min-height:0;border-radius:0}
+#videoDialog[data-playback="eco"] #drivePreviewFrame{height:auto;min-height:0;flex:1;width:100%}
+#videoDialog[data-playback="eco"] .drive-help{flex-shrink:0;flex-wrap:wrap;padding:10px 12px}
+@media(min-width:768px){#videoDialog[data-playback="eco"] #drivePreviewPanel{margin:0 auto}}
 #videoDialog .video-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;background:#151517;border-bottom:1px solid #29292c}
 #videoDialog .video-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px 0}
 #videoViewport{width:100%;max-width:1100px;background:#111;border-radius:8px;overflow:hidden}
@@ -884,7 +889,7 @@
 <dialog id="videoDialog" aria-labelledby="videoTitle" onclose="closeMglVideo()">
 <div class="video-header"><div class="min-w-0"><div class="text-[10px] text-[#D4AF37] font-bold tracking-wider">MAGENICLENS VIDEO</div><div id="videoTitle" class="truncate text-sm font-semibold"></div></div><button type="button" aria-label="Tutup video" onclick="document.getElementById('videoDialog').close()" class="video-action">✕ Tutup</button></div>
 <div id="mglModeBar" role="group" aria-label="Mode pemutaran"><button type="button" id="mglEcoBtn" aria-pressed="true" onclick="setMglPlaybackMode('eco')">Hemat Data</button><button type="button" id="mglOriginalBtn" aria-pressed="false" onclick="setMglPlaybackMode('original')">Original</button></div>
-<div class="video-stage"><div id="drivePreviewPanel" hidden><iframe id="drivePreviewFrame" title="Preview video Google Drive" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><div class="drive-help"><span>Kualitas otomatis mengikuti Google Drive.</span><a id="driveEcoLink" target="_blank" rel="noopener noreferrer" style="color:#D4AF37;white-space:nowrap">Buka di Drive ↗</a></div></div><div id="videoViewport">
+<div class="video-stage"><div id="drivePreviewPanel" hidden><iframe id="drivePreviewFrame" title="Preview video Google Drive" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><div class="drive-help"><span>Kualitas mengikuti player Drive. Jika kontrol tidak tampil lengkap, buka di Drive.</span><a id="driveEcoLink" target="_blank" rel="noopener noreferrer" style="color:#D4AF37;white-space:nowrap">Buka di Drive ↗</a></div></div><div id="videoViewport">
 <video id="mglVideo" playsinline preload="metadata" onclick="toggleMglVideo()" ontimeupdate="syncMglVideo()" ondurationchange="syncMglVideo()" onplay="syncMglVideo()" onpause="syncMglVideo()" onloadedmetadata="syncMglVideo()" onerror="if(this.getAttribute('src'))document.getElementById('videoStatus').textContent='Video tidak dapat diputar di browser ini. Coba buka di Drive.'"></video>
 <div class="video-controls"><input id="videoSeek" aria-label="Posisi video" type="range" min="0" max="1000" value="0" oninput="seekMglVideo(this.value)">
 <div class="video-row"><button class="video-action" id="mglPlay" aria-label="Putar atau jeda" onclick="toggleMglVideo()">▶</button><button class="video-action" aria-label="Mundur 10 detik" onclick="skipMglVideo(-10)">↶10</button><button class="video-action" aria-label="Maju 10 detik" onclick="skipMglVideo(10)">10↷</button><span id="mglTime" style="font-size:11px;font-variant-numeric:tabular-nums">0:00 / 0:00</span><span style="flex:1"></span><button class="video-action" id="mglMute" aria-label="Bisukan suara" onclick="var v=document.getElementById('mglVideo');v.muted=!v.muted;syncMglVideo()">🔊</button><input aria-label="Volume" type="range" min="0" max="1" step="0.05" value="1" style="width:48px" oninput="var v=document.getElementById('mglVideo');v.volume=Number(this.value);v.muted=false;syncMglVideo()"><select aria-label="Kecepatan video" onchange="document.getElementById('mglVideo').playbackRate=Number(this.value)"><option value=".5">0.5x</option><option value="1" selected>1x</option><option value="1.5">1.5x</option><option value="2">2x</option></select><button class="video-action" aria-label="Layar penuh" onclick="fullscreenMglVideo()">⛶</button></div></div>
@@ -3271,7 +3276,7 @@
     function setMglPlaybackMode(mode){
       if(!mglItem||mglPlaybackMode===mode)return;
       var v=document.getElementById('mglVideo'),f=document.getElementById('drivePreviewFrame');
-      clearTimeout(mglWait);mglGeneration++;mglPlaybackMode=mode;
+      clearTimeout(mglWait);mglGeneration++;mglPlaybackMode=mode;document.getElementById('videoDialog').dataset.playback=mode;
       document.getElementById('mglEcoBtn').setAttribute('aria-pressed',String(mode==='eco'));
       document.getElementById('mglOriginalBtn').setAttribute('aria-pressed',String(mode==='original'));
       document.getElementById('drivePreviewPanel').hidden=mode!=='eco';
