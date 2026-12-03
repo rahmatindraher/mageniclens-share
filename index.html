@@ -891,11 +891,13 @@
 #videoDialog[data-playback="eco"] #drivePreviewFrame{position:absolute;left:0;top:0;width:100%;height:100%;min-height:0;transform-origin:top left}
 #videoDialog[data-playback="eco"] .drive-help{font-size:11px;padding:8px 12px;flex-wrap:nowrap}
 @media(max-height:450px){#videoDialog[data-playback="eco"] .video-stage{padding:0 8px}}
+#driveEcoViewport:fullscreen{width:100vw!important;height:100dvh!important;aspect-ratio:auto;background:black}
+#videoDialog[data-playback="eco"] #driveEcoViewport:fullscreen #drivePreviewFrame,#videoDialog[data-playback="eco"] #drivePreviewFrame:fullscreen{width:100%!important;height:100%!important;transform:none!important}
 </style>
 <dialog id="videoDialog" aria-labelledby="videoTitle" onclose="closeMglVideo()">
 <div class="video-header"><div class="min-w-0"><div class="text-[10px] text-[#D4AF37] font-bold tracking-wider">MAGENICLENS VIDEO</div><div id="videoTitle" class="truncate text-sm font-semibold"></div></div><button type="button" aria-label="Tutup video" onclick="document.getElementById('videoDialog').close()" class="video-action">✕ Tutup</button></div>
 <div id="mglModeBar" role="group" aria-label="Mode pemutaran"><button type="button" id="mglEcoBtn" aria-pressed="true" onclick="setMglPlaybackMode('eco')">Hemat Data</button><button type="button" id="mglOriginalBtn" aria-pressed="false" onclick="setMglPlaybackMode('original')">Original</button></div>
-<div class="video-stage"><div id="drivePreviewPanel" hidden><div id="driveEcoViewport"><iframe id="drivePreviewFrame" title="Preview video Google Drive" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe></div><div class="drive-help"><span>Kualitas otomatis · Google Drive</span><a id="driveEcoLink" target="_blank" rel="noopener noreferrer" style="color:#D4AF37;white-space:nowrap">Buka di Drive ↗</a></div></div><div id="videoViewport">
+<div class="video-stage"><div id="drivePreviewPanel" hidden><div id="driveEcoViewport"><iframe id="drivePreviewFrame" title="Preview video Google Drive" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe></div><div class="drive-help"><span>Kualitas otomatis · Google Drive</span><button type="button" class="video-action" onclick="fullscreenMglVideo()" aria-label="Layar penuh landscape">⛶ Perbesar</button><a id="driveEcoLink" target="_blank" rel="noopener noreferrer" style="color:#D4AF37;white-space:nowrap">Buka di Drive ↗</a></div></div><div id="videoViewport">
 <video id="mglVideo" playsinline preload="metadata" onclick="toggleMglVideo()" ontimeupdate="syncMglVideo()" ondurationchange="syncMglVideo()" onplay="syncMglVideo()" onpause="syncMglVideo()" onloadedmetadata="syncMglVideo()" onerror="if(this.getAttribute('src'))document.getElementById('videoStatus').textContent='Video tidak dapat diputar di browser ini. Coba buka di Drive.'"></video>
 <div class="video-controls"><input id="videoSeek" aria-label="Posisi video" type="range" min="0" max="1000" value="0" oninput="seekMglVideo(this.value)">
 <div class="video-row"><button class="video-action" id="mglPlay" aria-label="Putar atau jeda" onclick="toggleMglVideo()">▶</button><button class="video-action" aria-label="Mundur 10 detik" onclick="skipMglVideo(-10)">↶10</button><button class="video-action" aria-label="Maju 10 detik" onclick="skipMglVideo(10)">10↷</button><span id="mglTime" style="font-size:11px;font-variant-numeric:tabular-nums">0:00 / 0:00</span><span style="flex:1"></span><button class="video-action" id="mglMute" aria-label="Bisukan suara" onclick="var v=document.getElementById('mglVideo');v.muted=!v.muted;syncMglVideo()">🔊</button><input aria-label="Volume" type="range" min="0" max="1" step="0.05" value="1" style="width:48px" oninput="var v=document.getElementById('mglVideo');v.volume=Number(this.value);v.muted=false;syncMglVideo()"><select aria-label="Kecepatan video" onchange="document.getElementById('mglVideo').playbackRate=Number(this.value)"><option value=".5">0.5x</option><option value="1" selected>1x</option><option value="1.5">1.5x</option><option value="2">2x</option></select><button class="video-action" aria-label="Layar penuh" onclick="fullscreenMglVideo()">⛶</button></div></div>
@@ -3249,7 +3251,16 @@
     function toggleMglVideo(){var v=document.getElementById('mglVideo');if(v.paused)v.play().catch(function(){document.getElementById('videoStatus').textContent='Ketuk putar kembali atau buka di Drive.';});else v.pause();}
     function seekMglVideo(n){var v=document.getElementById('mglVideo');if(Number.isFinite(v.duration))v.currentTime=Number(n)/1000*v.duration;}
     function skipMglVideo(n){var v=document.getElementById('mglVideo');if(Number.isFinite(v.duration))v.currentTime=Math.max(0,Math.min(v.duration,v.currentTime+n));}
-    function fullscreenMglVideo(){var p=document.getElementById('videoViewport'),v=document.getElementById('mglVideo');if(document.fullscreenElement){document.exitFullscreen();}else if(p.requestFullscreen){p.requestFullscreen().catch(function(){if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();});}else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();}
+    async function lockMglLandscape(){
+      if(!document.getElementById('videoDialog').open||!document.fullscreenElement)return;
+      if(!matchMedia('(pointer: coarse)').matches)return;
+      try{if(screen.orientation && screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){}
+    }
+    async function fullscreenMglVideo(){
+      var p=document.getElementById(mglPlaybackMode==='eco'?'driveEcoViewport':'videoViewport'),v=document.getElementById('mglVideo');
+      if(document.fullscreenElement){await document.exitFullscreen().catch(function(){});return;}
+      try{if(p.requestFullscreen){await p.requestFullscreen();await lockMglLandscape();}else if(mglPlaybackMode==='original'&&v.webkitEnterFullscreen){v.webkitEnterFullscreen();}else if(p.webkitRequestFullscreen){p.webkitRequestFullscreen();}}catch(e){if(mglPlaybackMode==='original'&&v.webkitEnterFullscreen)v.webkitEnterFullscreen();}
+    }
     function closeMglVideo(){mglPlaybackMode=null;document.getElementById('drivePreviewFrame').removeAttribute('src');clearTimeout(mglWait);mglGeneration++;mglItem=null;mglSource=null;var v=document.getElementById('mglVideo');v.pause();v.removeAttribute('src');v.load();if(document.fullscreenElement)document.exitFullscreen().catch(function(){});}
     var mglPlaybackMode=null,mglItem=null,mglMode='auto',mglSource=null,mglWait=0,mglGeneration=0;
     function groupMglVideos(files){
@@ -3281,13 +3292,17 @@
     function chooseMglQuality(mode){mglMode=mode;loadMglQuality(mode==='auto'?autoMglQuality():mode,false);}
     function fitEcoPreview(){
       var dialog=document.getElementById('videoDialog'), stage=dialog.querySelector('.video-stage'),panel=document.getElementById('drivePreviewPanel'),vp=document.getElementById('driveEcoViewport'),frame=document.getElementById('drivePreviewFrame');
-      if(!dialog.open||dialog.dataset.playback!=='eco'||!stage.clientWidth)return;
+      if(!dialog.open||dialog.dataset.playback!=='eco'||!stage.clientWidth||document.fullscreenElement)return;
       var width=Math.min(stage.clientWidth-24,1100,Math.max(100,(stage.clientHeight-64)*16/10));
       var height=width*10/16, virtualWidth=Math.max(800,width),scale=width/virtualWidth;
       panel.style.width=width+'px';vp.style.height=height+'px';frame.style.width=virtualWidth+'px';frame.style.height=(virtualWidth*10/16)+'px';frame.style.transform='scale('+scale+')';
     }
     window.addEventListener('resize',fitEcoPreview);
-    document.addEventListener('fullscreenchange',function(){requestAnimationFrame(fitEcoPreview);});
+    document.addEventListener('fullscreenchange',function(){
+      if(document.fullscreenElement&&document.getElementById('videoDialog').open){lockMglLandscape();}
+      else {try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(e){}}
+      requestAnimationFrame(fitEcoPreview);
+    });
     function setMglPlaybackMode(mode){
       if(!mglItem||mglPlaybackMode===mode)return;
       var v=document.getElementById('mglVideo'),f=document.getElementById('drivePreviewFrame');
