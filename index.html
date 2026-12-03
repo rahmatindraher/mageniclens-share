@@ -857,6 +857,14 @@
 #videoDialog{position:fixed;inset:0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;padding:0;background:#0b0b0c;color:#fff;overflow:auto;box-sizing:border-box}
 #videoDialog[open]{display:flex;flex-direction:column}
 #videoDialog::backdrop{background:#0b0b0c}
+#mglModeBar{display:flex;gap:6px;padding:10px 12px;background:#151517;justify-content:center;flex-shrink:0}
+#mglModeBar button{flex:1;max-width:260px;border:1px solid #39393c;border-radius:9px;padding:10px 8px;font-size:13px;color:#ddd;background:#202024;font-weight:600}
+#mglModeBar button[aria-pressed=true]{background:#D4AF37;color:#171717;border-color:#D4AF37}
+#drivePreviewPanel{width:100%;max-width:1100px;min-width:0;align-self:center;background:#111;border-radius:10px;overflow:hidden}
+#drivePreviewFrame{display:block;width:100%;height:clamp(250px,56vw,65dvh);border:0;background:#000}
+#drivePreviewPanel[hidden],#videoViewport[hidden]{display:none!important}
+#drivePreviewPanel .drive-help{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;font-size:12px;color:#aaa}
+@media(max-height:450px){#drivePreviewFrame{height:calc(100dvh - 150px);min-height:130px}#mglModeBar{padding:4px 12px}#mglModeBar button{padding:5px}}
 #videoDialog .video-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;background:#151517;border-bottom:1px solid #29292c}
 #videoDialog .video-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px 0}
 #videoViewport{width:100%;max-width:1100px;background:#111;border-radius:8px;overflow:hidden}
@@ -875,7 +883,8 @@
 </style>
 <dialog id="videoDialog" aria-labelledby="videoTitle" onclose="closeMglVideo()">
 <div class="video-header"><div class="min-w-0"><div class="text-[10px] text-[#D4AF37] font-bold tracking-wider">MAGENICLENS VIDEO</div><div id="videoTitle" class="truncate text-sm font-semibold"></div></div><button type="button" aria-label="Tutup video" onclick="document.getElementById('videoDialog').close()" class="video-action">✕ Tutup</button></div>
-<div class="video-stage"><div id="videoViewport">
+<div id="mglModeBar" role="group" aria-label="Mode pemutaran"><button type="button" id="mglEcoBtn" aria-pressed="true" onclick="setMglPlaybackMode('eco')">Hemat Data</button><button type="button" id="mglOriginalBtn" aria-pressed="false" onclick="setMglPlaybackMode('original')">Original</button></div>
+<div class="video-stage"><div id="drivePreviewPanel" hidden><iframe id="drivePreviewFrame" title="Preview video Google Drive" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><div class="drive-help"><span>Kualitas otomatis mengikuti Google Drive.</span><a id="driveEcoLink" target="_blank" rel="noopener noreferrer" style="color:#D4AF37;white-space:nowrap">Buka di Drive ↗</a></div></div><div id="videoViewport">
 <video id="mglVideo" playsinline preload="metadata" onclick="toggleMglVideo()" ontimeupdate="syncMglVideo()" ondurationchange="syncMglVideo()" onplay="syncMglVideo()" onpause="syncMglVideo()" onloadedmetadata="syncMglVideo()" onerror="if(this.getAttribute('src'))document.getElementById('videoStatus').textContent='Video tidak dapat diputar di browser ini. Coba buka di Drive.'"></video>
 <div class="video-controls"><input id="videoSeek" aria-label="Posisi video" type="range" min="0" max="1000" value="0" oninput="seekMglVideo(this.value)">
 <div class="video-row"><button class="video-action" id="mglPlay" aria-label="Putar atau jeda" onclick="toggleMglVideo()">▶</button><button class="video-action" aria-label="Mundur 10 detik" onclick="skipMglVideo(-10)">↶10</button><button class="video-action" aria-label="Maju 10 detik" onclick="skipMglVideo(10)">10↷</button><span id="mglTime" style="font-size:11px;font-variant-numeric:tabular-nums">0:00 / 0:00</span><span style="flex:1"></span><button class="video-action" id="mglMute" aria-label="Bisukan suara" onclick="var v=document.getElementById('mglVideo');v.muted=!v.muted;syncMglVideo()">🔊</button><input aria-label="Volume" type="range" min="0" max="1" step="0.05" value="1" style="width:48px" oninput="var v=document.getElementById('mglVideo');v.volume=Number(this.value);v.muted=false;syncMglVideo()"><select aria-label="Kecepatan video" onchange="document.getElementById('mglVideo').playbackRate=Number(this.value)"><option value=".5">0.5x</option><option value="1" selected>1x</option><option value="1.5">1.5x</option><option value="2">2x</option></select><button class="video-action" aria-label="Layar penuh" onclick="fullscreenMglVideo()">⛶</button></div></div>
@@ -3230,8 +3239,8 @@
     function seekMglVideo(n){var v=document.getElementById('mglVideo');if(Number.isFinite(v.duration))v.currentTime=Number(n)/1000*v.duration;}
     function skipMglVideo(n){var v=document.getElementById('mglVideo');if(Number.isFinite(v.duration))v.currentTime=Math.max(0,Math.min(v.duration,v.currentTime+n));}
     function fullscreenMglVideo(){var p=document.getElementById('videoViewport'),v=document.getElementById('mglVideo');if(document.fullscreenElement){document.exitFullscreen();}else if(p.requestFullscreen){p.requestFullscreen().catch(function(){if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();});}else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();}
-    function closeMglVideo(){clearTimeout(mglWait);mglGeneration++;mglItem=null;mglSource=null;var v=document.getElementById('mglVideo');v.pause();v.removeAttribute('src');v.load();if(document.fullscreenElement)document.exitFullscreen().catch(function(){});}
-    var mglItem=null,mglMode='auto',mglSource=null,mglWait=0,mglGeneration=0;
+    function closeMglVideo(){mglPlaybackMode=null;document.getElementById('drivePreviewFrame').removeAttribute('src');clearTimeout(mglWait);mglGeneration++;mglItem=null;mglSource=null;var v=document.getElementById('mglVideo');v.pause();v.removeAttribute('src');v.load();if(document.fullscreenElement)document.exitFullscreen().catch(function(){});}
+    var mglPlaybackMode=null,mglItem=null,mglMode='auto',mglSource=null,mglWait=0,mglGeneration=0;
     function groupMglVideos(files){
       var groups=new Map(),out=[];
       files.forEach(function(f){
@@ -3259,12 +3268,29 @@
       if(play)v.play().catch(function(){});
     }
     function chooseMglQuality(mode){mglMode=mode;loadMglQuality(mode==='auto'?autoMglQuality():mode,false);}
+    function setMglPlaybackMode(mode){
+      if(!mglItem||mglPlaybackMode===mode)return;
+      var v=document.getElementById('mglVideo'),f=document.getElementById('drivePreviewFrame');
+      clearTimeout(mglWait);mglGeneration++;mglPlaybackMode=mode;
+      document.getElementById('mglEcoBtn').setAttribute('aria-pressed',String(mode==='eco'));
+      document.getElementById('mglOriginalBtn').setAttribute('aria-pressed',String(mode==='original'));
+      document.getElementById('drivePreviewPanel').hidden=mode!=='eco';
+      document.getElementById('videoViewport').hidden=mode==='eco';
+      if(mode==='eco'){
+        v.pause();v.removeAttribute('src');v.load();mglSource=null;
+        document.getElementById('driveEcoLink').href='https://drive.google.com/file/d/'+encodeURIComponent(mglItem.id)+'/view';
+        f.src='https://drive.google.com/file/d/'+encodeURIComponent(mglItem.id)+'/preview';
+      }else{
+        f.removeAttribute('src');mglMode='original';mglSource=null;
+        document.getElementById('mglQualitySelect').value='original';loadMglQuality('original',true);
+      }
+    }
     function openMglVideo(item){
       var v=document.getElementById('mglVideo'),sel=document.getElementById('mglQualitySelect');mglItem=item;mglMode='auto';mglSource=null;
       document.getElementById('videoTitle').textContent=item.name;document.getElementById('videoStatus').textContent='';document.getElementById('videoQualityLink').href='https://drive.google.com/file/d/'+item.id+'/view';
       sel.replaceChildren(new Option('Auto','auto'));qualityKeys().forEach(function(k){sel.add(new Option(k+'p',k));});sel.add(new Option('Asli','original'));sel.value='auto';
-      v.poster=item.thumb;document.getElementById('videoDialog').showModal();loadMglQuality(autoMglQuality(),true);
-      v.onwaiting=function(){clearTimeout(mglWait);if(mglMode!=='auto'||v.paused)return;mglWait=setTimeout(function(){if(!mglItem||mglMode!=='auto'||v.paused||!document.getElementById('videoDialog').open)return;var keys=qualityKeys();var lower=mglSource==='original'?keys.pop():keys.filter(function(k){return +k<+mglSource;}).pop();if(lower)loadMglQuality(lower,false);},3500);};
+      v.poster=item.thumb;mglPlaybackMode=null;document.getElementById('videoDialog').showModal();setMglPlaybackMode('eco');
+      v.onwaiting=function(){clearTimeout(mglWait);if(mglPlaybackMode!=='original'||mglMode!=='auto'||v.paused)return;mglWait=setTimeout(function(){if(!mglItem||mglMode!=='auto'||v.paused||!document.getElementById('videoDialog').open)return;var keys=qualityKeys();var lower=mglSource==='original'?keys.pop():keys.filter(function(k){return +k<+mglSource;}).pop();if(lower)loadMglQuality(lower,false);},3500);};
       v.onplaying=function(){clearTimeout(mglWait);};v.onseeked=function(){if(v.readyState>=3)clearTimeout(mglWait);};
     }
     var galleryVideos = [];
