@@ -48,7 +48,7 @@ export default async function handler(req, res) {
       let allFiles = [];
       let pageToken = '';
       do {
-        const q = `'${folderId}' in parents and mimeType contains 'image/' and trashed = false`;
+        const q = `'${folderId}' in parents and (mimeType contains 'image/' or mimeType contains 'video/') and trashed = false`;
         const listUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=nextPageToken,files(id,name,mimeType)&pageSize=1000&orderBy=name&supportsAllDrives=true&includeItemsFromAllDrives=true&key=${encodeURIComponent(apiKey)}${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
         const listResp = await fetch(listUrl);
         const listData = await listResp.json();
@@ -66,7 +66,7 @@ export default async function handler(req, res) {
         pageToken = listData.nextPageToken || '';
       } while (pageToken);
 
-      const photos = allFiles.map((f) => ({
+      const photos = allFiles.filter(f => f.mimeType.startsWith('image/')).map((f) => ({
         id: f.id,
         name: f.name,
         thumb: `https://lh3.googleusercontent.com/d/${f.id}=s700`,
@@ -77,7 +77,8 @@ export default async function handler(req, res) {
         success: true,
         folderId: folderData.id,
         folderName: folderData.name || 'Galeri Klien',
-        photos
+        photos,
+        videos: allFiles.filter(f => f.mimeType.startsWith('video/')).map(f => ({id:f.id,name:f.name,thumb:`https://drive.google.com/thumbnail?id=${f.id}&sz=w700`}))
       });
     }
 
