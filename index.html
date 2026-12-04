@@ -76,6 +76,58 @@
       font-family: 'Instrument Serif', Georgia, serif;
     }
   </style>
+<style id="mgl-studio-refinement">
+#adminDashboard{--mgl-panel:#fff;--mgl-subtle:#f7f6f3;--mgl-line:#e6e4df;--mgl-ink:#242320;--mgl-muted:#77736c;--mgl-accent:#92743d}
+.dark #adminDashboard{--mgl-panel:#161618;--mgl-subtle:#1c1c1f;--mgl-line:#303033;--mgl-ink:#f4f4f5;--mgl-muted:#a1a1aa;--mgl-accent:#d4af37}
+#adminDashboard>div:first-child{padding:16px 18px;border-radius:14px;border-color:var(--mgl-line);box-shadow:none;margin-bottom:14px}
+#adminRoleLabel{font-size:10px;letter-spacing:.065em;color:var(--mgl-accent)}
+#subscriptionBadge{font-size:10px;font-weight:600;padding:3px 8px}
+#adminLoggedBadge{font-size:19px;line-height:1.3;margin-top:7px;letter-spacing:-.025em}
+#adminTabSettings,#adminTabSelections{--tw-space-y-reverse:0}
+#adminTabSettings> :not([hidden])~ :not([hidden]),#adminTabSelections> :not([hidden])~ :not([hidden]){margin-top:14px}
+#adminTabSettings>div:first-child{gap:14px}
+#adminTabSettings>div:not(:first-child),#adminTabSettings>div:first-child>div,#adminTabSelections>div{background:var(--mgl-panel);border-color:var(--mgl-line);border-radius:14px;padding:18px;box-shadow:none;min-width:0}
+#adminTabSettings h3,#adminTabSelections h3{font-size:16px;line-height:1.35;letter-spacing:-.02em;font-weight:700}
+#adminTabSettings h3+p,#adminTabSelections h3+p{font-size:12px;line-height:1.55;color:var(--mgl-muted);margin-top:4px}
+#adminTabSettings input{min-width:0;font-size:13px;border-radius:9px;padding-top:10px;padding-bottom:10px}
+#adminTabSettings button:not([onclick*="togglePasswordVisibility"]),#adminTabSettings a,#adminTabSelections button:not([data-filename]){border-radius:8px;font-size:11px;line-height:1.4;font-weight:600;padding:9px 12px}
+#adminTabSettings .mgl-membership-details{padding:0 12px;border-radius:10px;background:var(--mgl-subtle);border-color:var(--mgl-line)}
+.mgl-membership-details p{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:10px;padding:10px 0;margin:0!important;font-size:12px;line-height:1.45;color:var(--mgl-muted)}
+.mgl-membership-details p+p{border-top:1px solid var(--mgl-line)}
+.mgl-membership-details strong,.mgl-membership-details code{text-align:right;overflow-wrap:anywhere;color:var(--mgl-ink);font-weight:600}
+#infoCurrentPlan{color:var(--mgl-accent)}
+#infoDeviceId{font-size:10px}
+#memberPricingGrid{gap:10px}
+#memberPricingGrid>div{background:var(--mgl-subtle);border-radius:10px;padding:12px;min-width:0}
+#memberPricingGrid h4{font-size:15px;font-weight:700}
+#memberPricingGrid h4+div>p:last-child{font-size:17px;letter-spacing:-.025em;overflow-wrap:anywhere}
+#memberPricingGrid a{padding:8px 5px;font-size:11px;border-radius:7px}
+#vendorSelectionsList{display:flex;flex-direction:column;gap:12px}
+#vendorSelectionsList>div{margin:0!important}
+.mgl-selection-card{background:var(--mgl-subtle);border-color:var(--mgl-line);border-radius:11px;padding:12px;min-width:0}
+.mgl-selection-head{gap:10px;padding-bottom:10px}
+.mgl-selection-head h4{font-size:15px;overflow-wrap:anywhere;line-height:1.4}
+.mgl-selection-head select{border-radius:7px;font-size:11px;max-width:100%;padding:5px 8px}
+.mgl-selection-head>div:first-child>div>span{font-size:10px;font-weight:600}
+.mgl-selection-actions{gap:6px;max-width:100%;flex-shrink:1}
+#vendorSelectionsList .mgl-selection-card>div.grid{gap:8px}
+#vendorSelectionsList .mgl-selection-card>div.grid>div{border-radius:8px;min-width:0;box-shadow:none}
+#vendorSelectionsList [data-filename]{border-radius:5px}
+#vendorAlbumsList>div{border-radius:10px;min-width:0}
+#btnDeleteAllSelections,#btnDeleteAllAlbums{background:transparent;border-color:transparent}
+@media(max-width:640px){
+#adminDashboard{padding:14px 14px calc(92px + env(safe-area-inset-bottom));}
+#adminTabSettings>div:not(:first-child),#adminTabSettings>div:first-child>div,#adminTabSelections>div{padding:14px}
+#adminTabSettings>div:first-child{grid-template-columns:minmax(0,1fr)}
+#adminTabSettings button[onclick="redeemLicenseInsidePanel()"]{flex:1}
+#adminTabSettings a[href*="wa.me"]{text-align:center}
+.mgl-selection-head{display:block}
+.mgl-selection-actions{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) auto;margin-top:12px}
+#adminTabSelections .mgl-selection-actions button{padding:8px 5px;white-space:normal}
+#memberPricingGrid>div{padding:10px}
+#memberPricingGrid h4+div>p:last-child{font-size:15px}
+}
+</style>
 </head>
 <body class="min-h-screen flex flex-col justify-between bg-[#F7F5F0] text-[#1C1B18] dark:bg-[#0A0A0B] dark:text-[#F4F1EA] selection:bg-[#B5945B] selection:text-white dark:selection:bg-[#D4AF37] dark:selection:text-black">
 
@@ -438,7 +490,7 @@
     </section>
 
     <!-- PANEL ADMIN / STUDIO + SUPER ADMIN -->
-    <section id="adminDashboard" class="hidden max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-28">
+    <section id="adminDashboard" class="hidden mgl-studio-ui max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-28">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-5 bg-white dark:bg-[#131316] border border-[#E5DFD3] dark:border-zinc-800 p-4 rounded-2xl shadow-xs">
         <div>
           <div class="flex flex-wrap items-center gap-2">
@@ -646,7 +698,7 @@
               <h3 class="text-base font-bold text-[#1C1B18] dark:text-white mb-1">Status Keanggotaan & Perangkat</h3>
               <p class="text-xs text-[#6E6556] dark:text-zinc-400">Rincian masa berlaku paket dan kuota rotasi perangkat studio Anda.</p>
             </div>
-            <div class="p-4 rounded-xl bg-[#F7F5F0] dark:bg-zinc-950 border border-[#E5DFD3] dark:border-zinc-800 space-y-1.5 text-xs">
+            <div class="mgl-membership-details p-4 rounded-xl bg-[#F7F5F0] dark:bg-zinc-950 border border-[#E5DFD3] dark:border-zinc-800 space-y-1.5 text-xs">
               <p class="text-[#6E6556] dark:text-zinc-400">Paket Aktif: <strong class="text-[#B5945B] dark:text-[#D4AF37]" id="infoCurrentPlan">-</strong></p>
               <p class="text-[#6E6556] dark:text-zinc-400">Berlaku Hingga: <strong class="text-[#1C1B18] dark:text-white" id="infoExpiresAt">-</strong></p>
               <p class="text-[#6E6556] dark:text-zinc-400">Sisa Durasi: <strong class="text-emerald-700 dark:text-emerald-400" id="infoRemainingDays">-</strong></p>
@@ -656,7 +708,7 @@
             </div>
             <div class="space-y-2.5 pt-2 border-t border-[#E5DFD3] dark:border-zinc-800">
               <label class="block text-xs font-semibold text-[#4A4337] dark:text-zinc-300">Aktivasi / Perpanjang dengan Kode Lisensi:</label>
-              <input type="text" id="redeemInsideCodeInput" placeholder="Contoh: MGL-30D-XXXX-XXXX atau MGL-LIFE-XXXX-XXXX" class="w-full px-4 py-2.5 rounded-xl bg-[#F7F5F0] dark:bg-zinc-950 border border-[#DFD8C8] dark:border-zinc-700 text-sm text-[#1C1B18] dark:text-white uppercase font-mono">
+              <input type="text" id="redeemInsideCodeInput" placeholder="Masukkan kode lisensi" class="w-full px-4 py-2.5 rounded-xl bg-[#F7F5F0] dark:bg-zinc-950 border border-[#DFD8C8] dark:border-zinc-700 text-sm text-[#1C1B18] dark:text-white uppercase font-mono">
               <div class="flex flex-wrap gap-2">
                 <button type="button" onclick="redeemLicenseInsidePanel()" class="px-4 py-2.5 rounded-full bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs">
                   Gunakan Kode Lisensi
@@ -674,7 +726,7 @@
             <h3 class="text-base font-bold text-[#1C1B18] dark:text-white">Daftar Paket Lisensi</h3>
             <p class="text-xs text-[#6E6556] dark:text-zinc-400">Seluruh paket berbayar mendukung 2 perangkat aktif bersamaan dengan rotasi pindah perangkat 3x / 7 hari.</p>
           </div>
-          <div id="memberPricingGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+          <div id="memberPricingGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-3"></div>
         </div>
       </div>
 
@@ -2853,7 +2905,7 @@
           res.selections.forEach(function(sel) {
             var dateStr = sel.submittedAt ? new Date(sel.submittedAt).toLocaleString('id-ID') : '-';
             var card = document.createElement('div');
-            card.className = 'p-4 sm:p-5 rounded-2xl bg-[#F7F5F0] dark:bg-zinc-950 border border-[#E5DFD3] dark:border-zinc-800 space-y-4';
+            card.className = 'mgl-selection-card p-4 sm:p-5 rounded-2xl bg-[#F7F5F0] dark:bg-zinc-950 border border-[#E5DFD3] dark:border-zinc-800 space-y-4';
 
             var selObjAttr = escapeHtmlAttr(JSON.stringify(sel));
             var idsJsonAttr = escapeHtmlAttr(JSON.stringify(sel.photoIds || []));
@@ -2888,7 +2940,7 @@
             });
             gridHtml += '</div>';
 
-            card.innerHTML = '<div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#E5DFD3] dark:border-zinc-800/80">' +
+            card.innerHTML = '<div class="mgl-selection-head flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#E5DFD3] dark:border-zinc-800/80">' +
               '<div class="min-w-0">' +
                 '<div class="flex flex-wrap items-center gap-2">' +
                   '<span class="px-2.5 py-0.5 rounded-full bg-[#B5945B]/15 text-[#B5945B] dark:text-[#D4AF37] text-xs font-bold border border-[#B5945B]/30">' + sel.totalSelected + ' Foto Dipilih</span>' +
@@ -2902,9 +2954,9 @@
                 '</div>' +
                 '<h4 class="text-base font-extrabold text-[#1C1B18] dark:text-white mt-1.5">' + escapeHtmlAttr(sel.folderName) + ' <span class="text-[#6E6556] dark:text-zinc-400 font-normal text-xs">— Klien: <strong class="text-[#1C1B18] dark:text-zinc-200">' + escapeHtmlAttr(sel.clientName) + '</strong></span></h4>' +
               '</div>' +
-              '<div class="flex flex-wrap items-center gap-2 shrink-0">' +
+              '<div class="mgl-selection-actions flex flex-wrap items-center gap-2 shrink-0">' +
                 '<button type="button" data-selobj="' + selObjAttr + '" onclick="openVendorSelectionDetailFromEl(this)" class="px-4 py-2 rounded-full bg-[#1C1B18] text-[#F7F5F0] dark:bg-[#D4AF37] dark:text-black font-extrabold text-xs transition">' +
-                  'Ekspor Kode File' +
+                  'Ekspor Kode' +
                 '</button>' +
                 '<button type="button" data-pids="' + idsJsonAttr + '" data-pnames="' + namesJsonAttr + '" data-zipname="' + safeZipNameAttr + '" onclick="downloadVendorZipFromEl(this)" class="px-3.5 py-2 rounded-full bg-white dark:bg-zinc-800 hover:bg-[#EFECE6] text-[#1C1B18] dark:text-[#D4AF37] border border-[#DFD8C8] dark:border-zinc-700 text-xs font-bold transition">' +
                   'Unduh ZIP' +
