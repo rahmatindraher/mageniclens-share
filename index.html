@@ -11,6 +11,12 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <script>if (!new URLSearchParams(location.search).has('album') && !new URLSearchParams(location.search).has('folder')) document.documentElement.classList.add('mgl-restoring');</script>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js">
+  <script>window.mglFirebaseReady = new Promise(function(resolve){window.mglResolveFirebaseReady=resolve;});</script>
   <script src="/firebase-config.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -27,12 +33,16 @@
       }
     }
   </script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     html.mgl-restoring #welcomeLandingSection, html.mgl-restoring #btnLoginNav, html.mgl-restoring #btnOpenAdmin, html.mgl-restoring #landingNavLinks { display: none !important; }
     #mglSessionLoading { display: none; }
     html.mgl-restoring #mglSessionLoading { display: grid; place-items: center; min-height: 55vh; }
+    html.mgl-restoring #mainAppFooter {display:none!important}
+    #mglSessionLoading .mgl-session-spinner{width:24px;height:24px;border:2px solid #b5945b40;border-top-color:#b5945b;border-radius:50%;animation:mglSpin .8s linear infinite;margin:0 auto 14px}
+    @keyframes mglSpin{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){#mglSessionLoading .mgl-session-spinner{animation:none}}
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
       -webkit-tap-highlight-color: transparent;
@@ -195,7 +205,7 @@
   <main class="flex-grow w-full">
 
     <!-- LANDING PAGE -->
-    <div id="mglSessionLoading" role="status" aria-live="polite"><span>Memuat sesi...</span></div>
+    <div id="mglSessionLoading" role="status" aria-live="polite"><div class="text-center px-6"><div class="mgl-session-spinner" aria-hidden="true"></div><p id="mglSessionMessage" class="text-sm font-semibold">Memuat sesi...</p><p id="mglSessionHint" class="hidden text-xs mt-2 text-[#6E6556] dark:text-zinc-400">Sesi Anda tidak dihapus.</p><button id="mglSessionRetry" type="button" onclick="location.reload()" class="hidden mt-4 px-4 py-2 rounded-lg border border-[#B5945B] text-sm">Coba lagi</button></div></div>
     <div id="welcomeLandingSection" class="space-y-24 pb-20">
       <section class="max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
@@ -1793,7 +1803,6 @@
       var savedLang = safeGetItem('mgl_ui_lang') || 'id';
       applyLanguage(savedLang);
 
-      renderHeroMockup();
       var deviceId = getOrCreateDeviceId();
       var devEl = document.getElementById('infoDeviceId');
       if (devEl) devEl.textContent = deviceId;
@@ -1810,50 +1819,51 @@
       var clientPass = document.getElementById('clientAlbumPassInput');
       if (clientPass) clientPass.addEventListener('keydown', function(e) { if (e.key === 'Enter') unlockClientAlbum(); });
 
-      try {
-        if (window.mglFirebaseReady) await window.mglFirebaseReady;
-      } catch (e) {
-        console.error('Firebase init warning:', e);
+      var initialParams=new URLSearchParams(location.search);
+      var initialClient=Boolean(initialParams.get('album')||initialParams.get('folder'));
+      if(!initialClient){
+        setTimeout(function(){
+          if(document.documentElement.classList.contains('mgl-restoring'))showMglSessionDelay('Koneksi sedang lambat. Memeriksa sesi…');
+        },6000);
       }
-
-      loadPublicPricingPlans();
-      if(window.mglAuthInitialCheckDone){try{await window.mglAuthInitialCheckDone;}catch(e){}}
-
-      var urlParams = new URLSearchParams(window.location.search);
-      var albumParam = (urlParams.get('album') || '').trim();
-      var folderParam = (urlParams.get('folder') || '').trim();
-
-      if (albumParam) {
-        document.getElementById('welcomeLandingSection').classList.add('hidden');
-        setLandingNavVisible(false);
-        document.getElementById('adminDashboard').classList.add('hidden');
-        initClientAlbum(albumParam);
-      } else if (folderParam) {
-        document.getElementById('welcomeLandingSection').classList.add('hidden');
-        setLandingNavVisible(false);
-        document.getElementById('adminDashboard').classList.add('hidden');
-        loadGalleryFromDrive(folderParam);
-      } else {
-        if (window.mglAuthInitialCheckDone) {
-          try {
-            await window.mglAuthInitialCheckDone;
-          } catch (e) {}
-        }
-        if (!isAdminLoggedIn) {
-          document.getElementById('welcomeLandingSection').classList.remove('hidden');
-          setLandingNavVisible(true);
-        }
-      }
-
-      document.documentElement.classList.remove("mgl-restoring");
       initLightboxInteractions();
+      try{
+        await window.mglFirebaseReady;
+        var urlParams=new URLSearchParams(location.search);
+        var albumParam=(urlParams.get('album')||'').trim();
+        var folderParam=(urlParams.get('folder')||'').trim();
+        if(albumParam||folderParam){
+          document.getElementById('welcomeLandingSection').classList.add('hidden');
+          setLandingNavVisible(false);
+          document.getElementById('adminDashboard').classList.add('hidden');
+          if(albumParam)initClientAlbum(albumParam);else loadGalleryFromDrive(folderParam);
+          document.documentElement.classList.remove('mgl-restoring');
+        }else{
+          if(window.mglAuthInitialCheckDone)await window.mglAuthInitialCheckDone;
+          if(window.mglSessionRestoreError&&!isAdminLoggedIn){
+            showMglSessionDelay(window.mglSessionRestoreError);
+          }else{
+            if(!isAdminLoggedIn){
+              document.getElementById('welcomeLandingSection').classList.remove('hidden');
+              setLandingNavVisible(true);
+              renderHeroMockup();
+            }
+            document.documentElement.classList.remove('mgl-restoring');
+          }
+        }
+        loadPublicPricingPlans();
+      }catch(e){
+        if(!initialClient)showMglSessionDelay('Sesi belum dapat diperiksa. Coba lagi.');
+        console.warn('Startup:',e);
+      }
     }
-
-    if (document.readyState === 'complete') {
-      bootApplication();
-    } else {
-      window.addEventListener('load', bootApplication);
+    function showMglSessionDelay(message){
+      document.getElementById('mglSessionMessage').textContent=message;
+      document.getElementById('mglSessionHint').classList.remove('hidden');
+      document.getElementById('mglSessionRetry').classList.remove('hidden');
     }
+    // The script is at the end of the document; no need to wait for images/fonts.
+    setTimeout(bootApplication,0);
 
     // ==========================================
     // RENDER HARGA CORET & HARGA TERKINI (FIRESTORE)
@@ -2352,9 +2362,11 @@
       }
 
       if (openPanel) {
+        window.mglSessionRestoreError=null;
         resetStudioRoute();
         document.getElementById('adminDashboard').classList.remove('hidden');
         document.getElementById('mainAppFooter').classList.add('hidden');
+        document.documentElement.classList.remove('mgl-restoring');
         loadVendorHistory();
         if (currentAdminRole === 'SUPERADMIN') {
           loadSuperAdminData();
@@ -5001,6 +5013,7 @@
           }
         }
       } catch (e) {
+        window.mglSessionRestoreError='Sesi belum dapat diverifikasi. Coba lagi.';
         console.warn('Auto session check:', e);
       } finally {
         if (resolveInitialAuthCheck) {
@@ -5010,7 +5023,7 @@
       }
     });
 
-    window.mglFirebaseReady = Promise.resolve(true);
+    window.mglResolveFirebaseReady(true);
   </script>
 </body>
 </html>
